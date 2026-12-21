@@ -1,0 +1,15 @@
+/* Alvos de toque de pelo menos 44px no celular (acessibilidade). Não muda cores nem fontes. */
+@media (max-width:740px){
+ .top nav a,.side nav a,.brand,.text-btn,.icon-btn,.btn,.series-toggle,.cal-nav button,.lesson-list .btn,summary,select,
+ button:not(.cal-day):not([data-action=day]),a.btn{min-height:44px}
+ .top nav a,.text-btn,a.text-btn,.side nav a,.series-toggle,.brand{display:inline-flex;align-items:center}
+ .top nav a{padding-inline:6px}
+ .icon-btn{min-width:44px}
+ .foot a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
+ select,input:not([type=radio]):not([type=checkbox]){min-height:44px}
+}
+
+/* Barra de status do iPhone: o cabeçalho escuro se estende por baixo dela (sem faixa clara/esfumada). */
+.top{padding-top:env(safe-area-inset-top)}
+html{background:#141713}
+body{background:var(--paper)}

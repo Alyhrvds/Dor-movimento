@@ -1,0 +1,59 @@
+.agenda-head,.calendar-head,.class-notice,.lesson-meta,.agenda-key{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.agenda-head{margin:0 0 15px;align-items:end}
+.agenda-head p{margin:0;color:var(--muted)}
+.agenda-head label{width:min(310px,100%)}
+.class-alert{background:#eaf5c7;border:1px solid #d3e4a7;border-radius:16px;padding:16px 20px;margin-bottom:15px;overflow-wrap:anywhere}
+.agenda-inbox{margin-bottom:14px;overflow-wrap:anywhere}
+.class-alert details{padding:9px 0;border-top:1px solid #cbd9a6;font-size:14px}
+.class-notice>div:first-child{flex:1 1 250px;min-width:0}
+.lesson:focus{outline:2px solid #799341;outline-offset:5px;border-radius:8px}
+.agenda-grid{display:grid;grid-template-columns:minmax(305px,0.92fr) minmax(0,1.2fr);gap:14px;align-items:start}
+.agenda-grid .card{padding:20px;min-width:0}
+.calendar-head h2{font-size:22px;letter-spacing:-.035em}
+.calendar-month h2::first-letter{text-transform:uppercase}
+.calendar-head .icon-btn{width:38px;height:38px;font-size:26px;line-height:1}
+.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px 1px;text-align:center;margin:18px 0 12px}
+.calendar-days b{font-size:13px;color:var(--muted);padding-bottom:8px}
+.calendar-days button{border-radius:12px;min-width:0;position:relative;color:var(--ink);background:transparent;border:1px solid transparent;min-height:43px;padding:5px 0 10px;font-weight:600}
+.calendar-days button:hover{background:var(--paper)}
+.calendar-days button[aria-current]{border-color:#6c8043}
+.calendar-days button[aria-pressed=true]{background:var(--dark);color:white}
+.calendar-days button span{position:absolute;bottom:4px;display:flex;gap:3px;justify-content:center;left:0;right:0}
+.agenda-key{justify-content:start;gap:6px 14px;padding:14px 0 8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.agenda-key span{display:flex;align-items:center;gap:5px}
+.agenda-grid i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot,#939789)}
+.class-pending{--dot:#d28416;background:#fff1d5;color:#7e4d08}
+.class-confirmed{--dot:#64a239;background:#e1f2ce;color:#395d22}
+.class-request{--dot:#9077d2;background:#efe9ff;color:#58408e}
+.class-expired{--dot:#da6952;background:#ffe8df;color:#853b28}
+.class-past{background:#efefe9;color:#65675d}
+.lesson{display:flex;align-items:start;gap:14px;border-top:1px solid var(--line);margin-top:16px;padding-top:16px;overflow-wrap:anywhere}
+.lesson-date{background:var(--paper);border-radius:12px;text-align:center;min-width:65px;font-size:14px;padding:9px 6px;color:var(--muted)}
+.lesson-date strong{display:block;color:var(--ink);font-size:17px}
+.lesson-info{flex:1;min-width:0}
+.lesson-meta{font-size:14px;gap:5px}
+.class-status{padding:3px 9px;border-radius:16px;font-size:13px;font-weight:700}
+.lesson h3{margin:7px 0;font-size:20px;line-height:1.2}
+.lesson-info p{margin:5px 0;color:var(--muted);font-size:14px}
+.lesson .button-row{gap:6px;margin-top:10px}
+.lesson .btn,.class-alert .btn{font-size:14px;min-height:40px}
+.class-alert>b{font-size:18px;letter-spacing:-.025em}
+.class-notice{padding:10px 0}
+.class-notice + .class-notice{border-top:1px solid #cbd9a6}
+.class-notice span{display:block;font-size:14px}
+.class-alert small{display:block;color:#44532c}
+.class-notice .icon-btn{background:transparent;border-color:#9caa7e}
+form[data-form=lesson] .dialog-actions{flex-wrap:wrap}
+@media(max-width:1040px){.agenda-grid{grid-template-columns:1fr}.calendar-days button{min-height:44px}.calendar-days{max-width:540px;margin-inline:auto}}
+@media(max-width:540px){
+ .agenda-grid .card,.class-alert{padding:14px}
+ .agenda-head label,.agenda-head .btn{width:100%}
+ .calendar-head h2{font-size:20px}
+ .lesson{gap:10px}.lesson-date{min-width:54px}.lesson-date strong{font-size:15px}
+ .lesson .button-row .btn{flex:auto}
+ .class-notice .button-row{width:100%;gap:6px;justify-content:space-between}
+ .class-notice .button-row .icon-btn{margin-left:auto}
+ form[data-form=lesson] .form-grid{grid-template-columns:1fr}
+ form[data-form=lesson] input,.agenda-head select{font-size:16px}
+}
+@media print{#class-reminders{display:none}}
