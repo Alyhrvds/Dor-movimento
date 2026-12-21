@@ -454,7 +454,7 @@ function field(label,name,value='',options={}){
 const nopt=(max=100,min=0,step=1)=>({type:'number',min,max,step});
 function editStudent(s){
  openForm(s?'Editar ficha':'Cadastrar aluno','student',
- field('Nome','studentName',s?.name,{required:true})+field('E-mail do aluno (para o convite)','email',s?.email,{type:'email',full:true,required:!s})+field('Data inicial','date',s?.date,{type:'date'})+
+ field('Nome','studentName',s?.name,{required:true})+field('Usuário do aluno para entrar (ex.: alice_santos)','email',s?.email,{full:true,required:!s})+field('Data inicial','date',s?.date,{type:'date'})+
  field('Objetivo principal','goal',s?.goal,{full:true})+field('Sessões disponíveis por semana','availability',s?.availability??3,nopt(7,1))+
  field('Preferências e equipamentos','preferred',s?.preferred)+field('Condições relatadas / alertas','alerts',s?.alerts,{full:true})+
  [0,1,2].map(i=>field('Atividade significativa '+(i+1),'at'+i,s?.activities[i],{full:true})).join(''),
@@ -567,6 +567,8 @@ document.addEventListener('submit',event=>{
  switch(form.dataset.form){
   case 'student': {
    if(!str('studentName')){form.elements.studentName.setCustomValidity('Informe um nome.');form.elements.studentName.reportValidity();return;}
+   const usuario=str('email').toLowerCase();
+   if(usuario&&!/^[a-z0-9._-]{3,30}$/.test(usuario)){form.elements.email.setCustomValidity('Use de 3 a 30 letras, números, ponto, traço ou _ (sem espaços e sem acentos).');form.elements.email.reportValidity();return;}
    const existing=db.students.find(item=>item.id===form.dataset.id);
    const student=existing??newStudent(uid(),str('studentName'),str('goal'));
    Object.assign(student,{name:str('studentName'),goal:str('goal'),date:str('date'),alerts:str('alerts'),preferred:str('preferred'),availability:num('availability'),activities:[str('at0'),str('at1'),str('at2')],email:str('email').toLowerCase()});
@@ -608,7 +610,7 @@ document.addEventListener('submit',event=>{
 function filterCatalog(){document.querySelector('#exercise-results').innerHTML=catalogRows(document.querySelector('#exercise-search').value,document.querySelector('#exercise-category').value);}
 document.addEventListener('input',event=>{
  const el=event.target;
- if(el.name==='note'||el.form?.dataset.form==='charge'||el.name==='studentName'||el.form?.dataset.form==='extra-workout')el.setCustomValidity('');
+ if(el.name==='note'||el.form?.dataset.form==='charge'||el.name==='studentName'||el.name==='email'||el.form?.dataset.form==='extra-workout')el.setCustomValidity('');
  if(el.id==='find-student')document.querySelector('#student-results').innerHTML=studentRows(el.value);
  if(el.id==='exercise-search')filterCatalog();
 });

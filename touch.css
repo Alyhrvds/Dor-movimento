@@ -13,3 +13,6 @@
 .top{padding-top:env(safe-area-inset-top)}
 html{background:#141713}
 body{background:var(--paper)}
+
+/* telas de 360px: dá 6px a mais de folga ao cabeçalho (antes sobrava 1px na lateral) */
+@media (max-width:380px){.wrap{width:calc(100% - 24px)}}

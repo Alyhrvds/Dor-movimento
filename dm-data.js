@@ -7,21 +7,29 @@ const DM=(()=>{
  const TERMO_VERSAO='2026-12-v1';
  const hashInicial=new URLSearchParams(location.hash.replace(/^#/,''));
  const tipoLink=hashInicial.get('type');
- const state={stage:'loading',erro:''};
+ const state={stage:'loading',erro:'',forcada:false};
  let sb=null,user=null,role=null,ultimaCarga=0,fila=Promise.resolve();
  let snap={},snapAulas={};
  const MARCOS=['S0','S4','S8','S12'];
  const METRICAS=['dor','pior','bpi','sono','cst','at1','at2','at3'];
+ const DOMINIO='alunos.dormovimento.app'; // o usuário vira um e-mail interno (o Supabase exige e-mail); a pessoa nunca o vê
+ const USUARIO_OK=/^[a-z0-9._-]{3,30}$/;
+ const paraEmail=v=>{v=String(v||'').trim().toLowerCase();if(!v)return '';if(v.includes('@'))return v;if(!USUARIO_OK.test(v))throw new Error('Invalid login');return v+'@'+DOMINIO;};
+ const deEmail=e=>{e=String(e||'');return e.toLowerCase().endsWith('@'+DOMINIO)?e.slice(0,-(DOMINIO.length+1)):e;};
+ let senhaDigitada=null;
  const n=v=>v===''||v==null||Number.isNaN(Number(v))?null:Number(v);
  const t=v=>v==null?'':String(v);
  const iso=ms=>new Date(ms).toISOString();
  const semUndef=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==null));
  const erroAmigavel=e=>{
   const c=e?.code,m=e?.message||'';
+  if(/senha diferente da provis/i.test(m))return m;
+  if(/same password|different from the old/i.test(m))return 'Escolha uma senha diferente da atual.';
+  if(/should be at least|weak/i.test(m))return 'Use uma senha com pelo menos 8 caracteres.';
   if(c==='23P01'||/exclu/i.test(m))return 'O Gabriel já tem uma aula nesse horário.';
   if(c==='42501'||/row-level security|permission/i.test(m))return 'Sem permissão para essa alteração.';
   if(semRede(e))return 'Sem conexão com a internet.';
-  if(/Invalid login/i.test(m))return 'E-mail ou senha inválidos.';
+  if(/Invalid login/i.test(m))return 'Usuário ou senha inválidos.';
   if(/Email not confirmed/i.test(m))return 'E-mail ainda não confirmado.';
   if(/rate limit|too many/i.test(m))return 'Muitas tentativas. Espere alguns minutos.';
   console.error(e);
@@ -37,7 +45,7 @@ const DM=(()=>{
   const av=por(d.avaliacoes),pl=por(d.plano),tr=por(d.treinos),ca=por(d.cargas),se=por(d.sessoes),ck=por(d.checkins),np=por(d.notas),co=por(d.cobrancas);
   return (d.alunos||[]).map(a=>{
    const s={id:a.id,name:a.nome,goal:a.objetivo,date:a.inicio||'',activities:a.atividades||['','',''],alerts:a.alertas,
-    preferred:a.preferencias,availability:a.disponibilidade,summary:a.sintese,continuity:a.continuidade,email:a.convite_email||'',
+    preferred:a.preferencias,availability:a.disponibilidade,summary:a.sintese,continuity:a.continuidade,email:deEmail(a.convite_email),
     linked:!!a.usuario_id,assessment:{},diary:{},plan:[],extraWorkouts:[],loads:[]};
    for(const r of av[a.id]||[])s.assessment[r.marco]=Object.fromEntries(METRICAS.map(k=>[k,r[k]]));
    for(const r of se[a.id]||[])s.diary[r.semana+r.sessao]=semUndef({status:r.status,replacement:r.reposicao,date:r.data,
@@ -64,7 +72,7 @@ const DM=(()=>{
  function linhas(s){
   const o={};
   o.alunos={[s.id]:{id:s.id,nome:s.name,objetivo:t(s.goal),inicio:s.date||null,atividades:[0,1,2].map(i=>t(s.activities?.[i])),
-   alertas:t(s.alerts),preferencias:t(s.preferred),disponibilidade:n(s.availability)??3,sintese:t(s.summary),continuidade:t(s.continuity),convite_email:s.email||null}};
+   alertas:t(s.alerts),preferencias:t(s.preferred),disponibilidade:n(s.availability)??3,sintese:t(s.summary),continuidade:t(s.continuity),convite_email:s.email?paraEmail(s.email):null}};
   o.avaliacoes={};
   for(const m of MARCOS){const v=s.assessment?.[m];if(v&&(METRICAS.some(k=>n(v[k])!=null)||snap[s.id]?.avaliacoes?.[m]))
    o.avaliacoes[m]={aluno_id:s.id,marco:m,...Object.fromEntries(METRICAS.map(k=>[k,n(v[k])]))};}
@@ -181,8 +189,9 @@ const DM=(()=>{
  async function depoisDeEntrar(){
   const {data:{user:u}}=await sb.auth.getUser();
   user=u;
-  const p=falha(await sb.from('perfis').select('papel').eq('id',u.id).single());
+  const p=falha(await sb.from('perfis').select('papel,senha_provisoria').eq('id',u.id).single());
   role=p.papel;
+  if(p.senha_provisoria){state.stage='senha';state.forcada=true;render();return;}
   const ok=falha(await sb.from('consentimentos').select('id').eq('usuario_id',u.id).eq('versao_termo',TERMO_VERSAO).limit(1));
   if(role==='aluno'&&!ok.length){state.stage='termo';render();return;}
   await carregar();
@@ -208,15 +217,19 @@ const DM=(()=>{
    if(session)await Promise.race([depoisDeEntrar(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo esgotado ao carregar os dados')),15000))]);else{state.stage='pronto';render();}
   }catch(e){console.error(e);try{localStorage.removeItem('dm-auth');}catch{}limpar();state.stage='pronto';render();notify('Não foi possível abrir a sessão. Entre de novo.');}
  }
- function limpar(){user=null;role=null;auth=null;studentId=null;db.students=[];lessons=[];snap={};snapAulas={};}
+ function limpar(){state.forcada=false;senhaDigitada=null;user=null;role=null;auth=null;studentId=null;db.students=[];lessons=[];snap={};snapAulas={};}
  async function entrar(email,senha){
-  const r=await sb.auth.signInWithPassword({email:email.trim().toLowerCase(),password:senha});
+  const r=await sb.auth.signInWithPassword({email:paraEmail(email),password:senha});
   if(r.error)throw r.error;
+  senhaDigitada=senha;
   await depoisDeEntrar();
  }
  async function sair(){try{await sb.auth.signOut();}catch{}limpar();state.stage='pronto';location.hash='';render(true);}
  async function definirSenha(senha){
+  if(state.forcada&&senhaDigitada&&senha===senhaDigitada)throw new Error('Escolha uma senha diferente da provisória.');
   falha(await sb.auth.updateUser({password:senha}));
+  if(state.forcada){falha(await sb.rpc('concluir_primeiro_acesso'));state.forcada=false;}
+  senhaDigitada=null;
   await depoisDeEntrar();
  }
  async function aceitarTermo(){
@@ -237,14 +250,14 @@ const DM=(()=>{
  /* ---------- telas novas (mesmo visual da v10) ---------- */
  const TERMO=`<p>Este termo explica como seus dados são usados no programa <b>Dor &amp; Movimento</b>.</p>
  <p><b>Quem cuida dos dados.</b> O educador físico Gabriel Rodrigues Oliveira decide como os dados são usados (controlador). A plataforma é mantida tecnicamente por Alice Rodrigues Vieira (operadora).</p>
- <p><b>Quais dados.</b> Nome, e-mail, objetivo, queixas de dor, alertas de saúde, avaliações, treinos, presença, registros de dor e cobranças. Dados sobre dor e saúde são <b>dados sensíveis</b> pela LGPD.</p>
+ <p><b>Quais dados.</b> Nome, usuário, objetivo, queixas de dor, alertas de saúde, avaliações, treinos, presença, registros de dor e cobranças. Dados sobre dor e saúde são <b>dados sensíveis</b> pela LGPD.</p>
  <p><b>Para quê.</b> Somente para montar e acompanhar o seu treino e a sua evolução. Não vendemos nem compartilhamos seus dados com terceiros para propaganda.</p>
  <p><b>Quem vê.</b> Você e o Gabriel. As anotações internas do Gabriel ficam só com ele. Os dados ficam em servidores de nuvem (Supabase), com acesso protegido por login.</p>
  <p><b>Seus direitos.</b> Pedir uma cópia, corrigir dados, e <b>excluir sua conta e seus dados</b> a qualquer momento pelo botão "Excluir minha conta" dentro do app. Você também pode retirar este consentimento falando com o Gabriel.</p>`;
  const cartao=(titulo,intro,corpo)=>`<main class="login"><section class="card"><span class="tag">Programa Dor &amp; Movimento</span><h1>${titulo}</h1>${intro?`<p>${intro}</p>`:''}${corpo}</section></main>`;
  function tela(role0){
   if(state.stage==='loading')return cartao('Carregando…','Um instante.','');
-  if(state.stage==='senha')return cartao('Crie sua senha','Escolha uma senha de pelo menos 8 caracteres para entrar no app.',
+  if(state.stage==='senha')return cartao(state.forcada?'Crie sua senha definitiva':'Crie sua senha',state.forcada?'Você entrou com uma senha provisória. Escolha uma senha nova, só sua, com pelo menos 8 caracteres. Ela não é mostrada a ninguém.':'Escolha uma senha de pelo menos 8 caracteres para entrar no app.',
    `<form data-dm="senha"><div class="form-grid"><label class="field full">Nova senha<input name="senha" type="password" minlength="8" autocomplete="new-password" required></label>
    <label class="field full">Repita a senha<input name="senha2" type="password" minlength="8" autocomplete="new-password" required></label></div>
    <div class="message" aria-live="polite"></div><div class="button-row" style="margin-top:13px"><button class="btn" type="submit">Salvar senha</button></div></form>`);
@@ -255,11 +268,11 @@ const DM=(()=>{
    <button class="btn outline" type="button" data-dm-action="sair">Sair</button></div></form>`);
   const nome=role0==='professor'?'professor':'aluno';
   return cartao('Área do '+nome,nome==='professor'?'Acompanhe seus alunos e organize avaliações, treinos e sessões.':'Veja seu treino, suas sessões e seus gráficos de evolução.',
-   `<form data-dm="entrar" data-role="${role0}"><div class="form-grid"><label class="field full">E-mail<input name="email" type="email" autocomplete="username" required></label>
+   `<form data-dm="entrar" data-role="${role0}"><div class="form-grid"><label class="field full">Usuário ou e-mail<input name="email" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
    <label class="field full">Senha<input name="senha" type="password" autocomplete="current-password" required></label></div>
    <div class="message" aria-live="polite">${esc(state.erro)}</div><div class="button-row" style="margin-top:13px"><button class="btn" type="submit">Entrar</button>
    <button class="text-btn" type="button" data-dm-action="esqueci">Esqueci a senha</button></div></form>
-   ${nome==='aluno'?'<p class="muted" style="margin-top:16px">O acesso é por convite do Gabriel. Se ainda não recebeu o e-mail, fale com ele.</p>':''}`);
+   ${nome==='aluno'?'<p class="muted" style="margin-top:16px">O acesso é criado pelo Gabriel. Use o usuário e a senha provisória que ele passou; no primeiro acesso você cria a sua senha.</p>':''}`);
  }
  const msg=(form,txt)=>{form.querySelector('.message').textContent=txt;};
  const ocupado=(form,on)=>form.querySelectorAll('button').forEach(b=>b.disabled=on);
@@ -285,7 +298,8 @@ const DM=(()=>{
   if(a==='sair')await sair();
   if(a==='esqueci'){
    const f=b.closest('form'),email=f.elements.email.value.trim();
-   if(!email){msg(f,'Digite seu e-mail e toque de novo.');return;}
+   if(!email){msg(f,'Digite seu usuário ou e-mail e toque de novo.');return;}
+   if(!email.includes('@')){msg(f,'Para trocar a senha, peça ao Gabriel uma nova senha provisória.');return;}
    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
    msg(f,r.error?erroAmigavel(r.error):'Se o e-mail existir, enviamos um link para criar uma nova senha.');
   }
