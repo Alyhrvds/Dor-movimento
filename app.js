@@ -63,9 +63,12 @@ function hero(){
 }
 function login(role){ return DM.tela(role); }
 function current(){ if(auth==='aluno')return db.students.find(s=>s.id===studentId);return db.students.find(s=>s.id===selected)??db.students[0]; }
+const SEM_ALUNO=['alunos','calendario','pagamentos','biblioteca','capa']; // telas do professor que funcionam sem nenhuma aluna cadastrada
 function portal(role,page){
  const s=current();
  const prof=role==='professor';
+ if(!s&&prof&&!SEM_ALUNO.includes(page)){location.hash='professor/alunos';return '';}
+ if(!s&&!prof)return `<main class="login"><section class="card"><span class="tag">Programa Dor &amp; Movimento</span><h1>Quase lá</h1><p>Sua ficha ainda não foi criada. Fale com o Gabriel.</p><div class="button-row"><button class="btn outline" type="button" data-dm-action="sair">Sair</button></div></section></main>`;
  const [title,subtitle]=page==='visao'?[prof?s.name:'Olá, '+s.name,s.goal]:[links[role].find(([key])=>key===page)?.[1],page==='calendario'?(prof?calendarSubtitle():s.name):page==='pagamentos'?(prof?'Gestão de cobranças':s.name):['alunos','biblioteca','capa'].includes(page)?'':s.name+' · '+(s.goal||'Programa de 12 semanas')];
  const trainingTools=!prof&&['plano','avulsos'].includes(page)?checkInSummary(s,prof)+restPanel():'';
  const pages={visao:()=>paymentAlerts(s,prof)+checkInSummary(s,prof)+overview(s,role),
