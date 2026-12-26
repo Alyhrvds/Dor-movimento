@@ -503,7 +503,7 @@ function render(scroll=false) {
  const dest=allowed&&links[role].some(([key])=>key===page)?page:'visao';
  if(dialog.open)dialog.close();
  if(DM.state.stage!=='pronto')app.innerHTML=DM.tela(role);
- else if(allowed&&auth&&auth!==role){location.hash=auth+'/visao';return;}
+ else if(allowed&&auth&&auth!==role){DM.sair(role);return;} // tocou na outra área: sai desta conta e abre o login da outra
  else app.innerHTML=allowed?(auth===role?portal(role,dest):login(role)):hero();
  document.querySelectorAll('.top nav a').forEach(a=>{
   if(a.hash==='#'+(allowed?role:'inicio'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');

@@ -239,7 +239,7 @@ const DM=(()=>{
   senhaDigitada=senha;
   await depoisDeEntrar();
  }
- async function sair(){try{await sb.auth.signOut();}catch{}limpar();state.stage='pronto';location.hash='';render(true);}
+ async function sair(destino){try{await sb.auth.signOut();}catch{}limpar();state.stage='pronto';location.hash=destino||'';render(true);}
  async function definirSenha(senha){
   if(state.forcada&&senhaDigitada&&senha===senhaDigitada)throw new Error('Escolha uma senha diferente da provisória.');
   falha(await sb.auth.updateUser({password:senha}));
