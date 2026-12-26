@@ -166,8 +166,16 @@ function evaluationTable(s,keys=metrics.map(m=>m[0]),delta=false){
  return `<div class="table-scroll"><table><thead><tr><th scope="col">Indicador</th>${markers.map(x=>`<th scope="col">${x}</th>`).join('')}${delta?'<th scope="col">Δ S12–S0</th>':''}</tr></thead><tbody>${metrics.filter(([key])=>keys.includes(key)).map(([key,label])=>`<tr><th scope="row">${esc(etitle(s,key,label))}</th>${markers.map(m=>`<td>${fnum(s.assessment[m]?.[key])}</td>`).join('')}${delta?`<td>${signed(change(s,key))}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
 }
 function teamPage(){
- return `<section class="card"><h2>Adicionar professor</h2><p class="muted">Quem for adicionado vê só os próprios alunos. Ele entra com o e-mail e a senha provisória e cria a senha dele no primeiro acesso.</p><form data-form="team" class="form-grid"><label class="field full">E-mail do professor<input type="email" name="email" required autocomplete="off"></label><label class="field full">Senha provisória (mín. 8 caracteres)<input type="text" name="senha" required minlength="8" autocomplete="off"></label><div class="full"><button class="btn" type="submit">Adicionar professor</button></div></form></section>`;
+ return `<section class="card"><h2>Adicionar professor</h2><p class="muted">Quem for adicionado vê só os próprios alunos. Ele entra com o e-mail e a senha provisória e cria a senha dele no primeiro acesso.</p><form data-form="team" class="form-grid"><label class="field full">E-mail do professor<input type="email" name="email" required autocomplete="off"></label><label class="field full">Senha provisória (mín. 8 caracteres)<input type="text" name="senha" required minlength="8" autocomplete="off"></label><div class="full"><button class="btn" type="submit">Adicionar professor</button></div></form></section><section class="card" style="margin-top:12px"><h2>Professores com acesso</h2><div id="team-list" class="muted">Carregando…</div></section>`;
 }
+async function atualizarEquipe(){
+ const box=document.querySelector('#team-list');if(!box)return;
+ try{
+  const lista=await DM.listarProfessores();
+  box.innerHTML=lista.map(p=>`<div class="entry"><div><strong>${esc(p.email)}</strong><span class="muted" style="display:block">${p.voce?'Você':fnum(p.alunos)+' aluno(s)'}</span></div>${p.voce?'':`<button class="btn outline compact" data-action="remove-team" data-value="${esc(p.id)}" data-email="${esc(p.email)}">Remover</button>`}</div>`).join('')||'<p class="muted">Nenhum professor.</p>';
+ }catch(e){box.textContent='Não foi possível carregar a lista agora.';}
+}
+window.atualizarEquipe=atualizarEquipe;
 function studentList(){
  return `<section class="card"><div class="panel-head" style="margin-top:0"><div><h2>Seus alunos</h2><p class="muted">Abra uma ficha para ver o acompanhamento individual.</p></div><button class="btn" data-action="new-student">Cadastrar aluno</button></div><label class="field">Buscar aluno<input type="search" id="find-student" placeholder="Digite um nome"></label><div id="student-results">${studentRows('')}</div></section>`;
 }
@@ -510,6 +518,7 @@ function render(scroll=false) {
  });
  refreshAgenda();
  paintRest();
+ if(dest==='equipe'&&auth==='professor')atualizarEquipe();
  if(scroll)window.scrollTo(0,0);
  const active=app.querySelector('.side a[aria-current="page"]');
  if(active&&matchMedia('(max-width:740px)').matches){
@@ -548,6 +557,7 @@ document.addEventListener('click',event=>{
   case 'select-student':selected=value;week=1;session='A';location.hash='professor/visao';break;
   case 'new-student':editStudent();break;
   case 'edit-student':editStudent(s);break;
+  case 'remove-team':if(confirm('Remover o acesso de '+button.dataset.email+'? Essa pessoa não vai mais conseguir entrar.'))DM.removerProfessor(value);break;
   case 'go-report':dialog.close();location.hash='professor/relatorio';break;
   case 'end-plan':openForm('Encerrar plano e apagar aluno','delete-student',
    `<p class="full">Isto apaga <b>${esc(s.name)}</b>, todo o histórico e o login. <b>Não dá para desfazer.</b> Se quiser guardar o acompanhamento, abra o relatório e use "Imprimir / salvar PDF" antes.</p>`+field('Digite o nome do aluno para confirmar','confirma','',{full:true,required:true,autocomplete:'off'}),

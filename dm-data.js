@@ -194,8 +194,11 @@ const DM=(()=>{
   return enfileirar(async()=>{
    const r=await sb.functions.invoke('quick-responder',{body:{acao:'professor',email,senha}});
    if(r.error){const m=await msgFuncao(r.error);if(m){notify(m,20000);return;}throw r.error;}
-   notify('Professor adicionado. Passe o e-mail e a senha provisória a ele.');
+   notify('Professor adicionado. Passe o e-mail e a senha provisória a ele.');if(window.atualizarEquipe)await window.atualizarEquipe();
   });};
+ const listarProfessores=async()=>falha(await sb.rpc('listar_professores'));
+ const removerProfessor=id=>{ if(!sb)return Promise.resolve();
+  return enfileirar(async()=>{falha(await sb.rpc('remover_professor',{p_id:id}));if(window.atualizarEquipe)await window.atualizarEquipe();},'Professor removido.');};
  const apagarAluno=id=>{ if(!sb)return Promise.resolve();
   return enfileirar(async()=>{falha(await sb.rpc('apagar_aluno',{p_aluno:id}));delete snap[id];await carregar();render();},'Aluno apagado.');};
  const sync=msg=>enfileirar(async()=>{await gravarAlunos();},msg);
@@ -362,6 +365,6 @@ const DM=(()=>{
    try{await excluirConta();notify('Conta excluída.');}catch(e){notify(erroAmigavel(e));}
   }
  });
- return {state,ambiente:cfg.ambiente,iniciar,sync,definirAcesso,criarProfessor,apagarAluno,syncAulas,tela,sair,get role(){return role;},get ativo(){return !!sb;},get user(){return user;}};
+ return {state,ambiente:cfg.ambiente,iniciar,sync,definirAcesso,criarProfessor,listarProfessores,removerProfessor,apagarAluno,syncAulas,tela,sair,get role(){return role;},get ativo(){return !!sb;},get user(){return user;}};
 })();
 DM.iniciar();
