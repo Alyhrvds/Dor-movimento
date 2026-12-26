@@ -30,7 +30,7 @@ const DM=(()=>{
   if(c==='23P01'||/exclu/i.test(m))return 'O Gabriel já tem uma aula nesse horário.';
   if(c==='42501'||/row-level security|permission/i.test(m))return 'Sem permissão para essa alteração.';
   if(semRede(e))return 'Sem conexão com a internet.';
-  if(/Invalid login/i.test(m))return 'Usuário ou senha inválidos.';
+  if(/Invalid login/i.test(m))return 'E-mail ou senha inválidos.';
   if(/Email not confirmed/i.test(m))return 'E-mail ainda não confirmado.';
   if(/rate limit|too many/i.test(m))return 'Muitas tentativas. Espere alguns minutos.';
   console.error(e);
@@ -188,7 +188,7 @@ const DM=(()=>{
   return enfileirar(async()=>{
    const r=await sb.rpc('definir_acesso_aluno',{p_aluno:id,p_senha:senha});
    if(r.error){notify(r.error.message||erroAmigavel(r.error),20000);await carregar();render();return;}
-   await carregar();render();notify(r.data==='redefinida'?'Nova senha provisória definida. Passe ao aluno.':'Acesso criado. Passe o usuário e a senha provisória ao aluno.');
+   await carregar();render();notify(r.data==='redefinida'?'Nova senha provisória definida. Passe ao aluno.':'Acesso criado. Passe o e-mail e a senha provisória ao aluno.');
   });};
  const criarProfessor=(email,senha)=>{ if(!sb)return Promise.resolve();
   return enfileirar(async()=>{
@@ -279,7 +279,7 @@ const DM=(()=>{
  /* ---------- telas novas (mesmo visual da v10) ---------- */
  const TERMO=`<p>Este termo explica como seus dados são usados no programa <b>Dor &amp; Movimento</b>.</p>
  <p><b>Quem cuida dos dados.</b> O educador físico Gabriel Rodrigues Oliveira decide como os dados são usados (controlador). A plataforma é mantida tecnicamente por Alice Rodrigues Vieira (operadora).</p>
- <p><b>Quais dados.</b> Nome, usuário, objetivo, queixas de dor, alertas de saúde, avaliações, treinos, presença, registros de dor e cobranças. Dados sobre dor e saúde são <b>dados sensíveis</b> pela LGPD.</p>
+ <p><b>Quais dados.</b> Nome, e-mail, objetivo, queixas de dor, alertas de saúde, avaliações, treinos, presença, registros de dor e cobranças. Dados sobre dor e saúde são <b>dados sensíveis</b> pela LGPD.</p>
  <p><b>Para quê.</b> Somente para montar e acompanhar o seu treino e a sua evolução. Não vendemos nem compartilhamos seus dados com terceiros para propaganda.</p>
  <p><b>Quem vê.</b> Você e o Gabriel. As anotações internas do Gabriel ficam só com ele. Os dados ficam em servidores de nuvem (Supabase), com acesso protegido por login.</p>
  <p><b>Seus direitos.</b> Pedir uma cópia, corrigir dados, e <b>excluir sua conta e seus dados</b> a qualquer momento pelo botão "Excluir minha conta" dentro do app. Você também pode retirar este consentimento falando com o Gabriel.</p>`;
@@ -297,11 +297,11 @@ const DM=(()=>{
    <button class="btn outline" type="button" data-dm-action="sair">Sair</button></div></form>`);
   const nome=role0==='professor'?'professor':'aluno';
   return cartao('Área do '+nome,nome==='professor'?'Acompanhe seus alunos e organize avaliações, treinos e sessões.':'Veja seu treino, suas sessões e seus gráficos de evolução.',
-   `<form data-dm="entrar" data-role="${role0}"><div class="form-grid"><label class="field full">Usuário ou e-mail<input name="email" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+   `<form data-dm="entrar" data-role="${role0}"><div class="form-grid"><label class="field full">E-mail<input name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
    <label class="field full">Senha<input name="senha" type="password" autocomplete="current-password" required></label></div>
    <div class="message" aria-live="polite">${esc(state.erro)}</div><div class="button-row" style="margin-top:13px"><button class="btn" type="submit">Entrar</button>
    <button class="text-btn" type="button" data-dm-action="esqueci">Esqueci a senha</button></div></form>
-   ${nome==='aluno'?'<p class="muted" style="margin-top:16px">O acesso é criado pelo Gabriel. Use o usuário e a senha provisória que ele passou; no primeiro acesso você cria a sua senha.</p>':''}`);
+   ${nome==='aluno'?'<p class="muted" style="margin-top:16px">O acesso é criado pelo Gabriel. Use o e-mail e a senha provisória que ele passou; no primeiro acesso você cria a sua senha.</p>':''}`);
  }
  const msg=(form,txt)=>{form.querySelector('.message').textContent=txt;};
  const ocupado=(form,on)=>form.querySelectorAll('button').forEach(b=>b.disabled=on);
@@ -349,8 +349,8 @@ const DM=(()=>{
   if(a==='sair')await sair();
   if(a==='esqueci'){
    const f=b.closest('form'),email=f.elements.email.value.trim();
-   if(!email){msg(f,'Digite seu usuário ou e-mail e toque de novo.');return;}
-   if(!email.includes('@')){msg(f,'Para trocar a senha, peça ao Gabriel uma nova senha provisória.');return;}
+   if(!email){msg(f,'Digite seu e-mail e toque de novo.');return;}
+   if(f.dataset.role==='aluno'||!email.includes('@')){msg(f,'Para trocar a senha, peça ao Gabriel uma nova senha provisória.');return;}
    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
    msg(f,r.error?erroAmigavel(r.error):'Se o e-mail existir, enviamos um link para criar uma nova senha.');
   }

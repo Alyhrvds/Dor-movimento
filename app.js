@@ -468,7 +468,7 @@ function field(label,name,value='',options={}){
 const nopt=(max=100,min=0,step=1)=>({type:'number',min,max,step});
 function editStudent(s){
  openForm(s?'Editar ficha':'Cadastrar aluno','student',
- field('Nome','studentName',s?.name,{required:true})+field('Usuário do aluno para entrar (ex.: alice_santos)','email',s?.email,{full:true,required:!s,readonly:!!s?.linked})+field(s?.linked?'Nova senha provisória (só se o aluno esqueceu a senha)':'Senha provisória (mín. 8 caracteres; o aluno troca no 1º acesso)','senha','',{full:true,required:!s,autocomplete:'off'})+field('Data inicial','date',s?.date,{type:'date'})+
+ field('Nome','studentName',s?.name,{required:true})+field('E-mail do aluno (é com ele que o aluno entra)','email',s?.email,{full:true,required:!s,readonly:!!s?.linked})+field(s?.linked?'Nova senha provisória (só se o aluno esqueceu a senha)':'Senha provisória (mín. 8 caracteres; o aluno troca no 1º acesso)','senha','',{full:true,required:!s,autocomplete:'off'})+field('Data inicial','date',s?.date,{type:'date'})+
  field('Objetivo principal','goal',s?.goal,{full:true})+field('Sessões disponíveis por semana','availability',s?.availability??3,nopt(7,1))+
  field('Preferências e equipamentos','preferred',s?.preferred)+field('Condições relatadas / alertas','alerts',s?.alerts,{full:true})+
  [0,1,2].map(i=>field('Atividade significativa '+(i+1),'at'+i,s?.activities[i],{full:true})).join(''),
@@ -599,11 +599,11 @@ document.addEventListener('submit',event=>{
   case 'student': {
    if(!str('studentName')){form.elements.studentName.setCustomValidity('Informe um nome.');form.elements.studentName.reportValidity();return;}
    const usuario=str('email').toLowerCase();
-   if(usuario&&!/^[a-z0-9._-]{3,30}$/.test(usuario)){form.elements.email.setCustomValidity('Use de 3 a 30 letras, números, ponto, traço ou _ (sem espaços e sem acentos).');form.elements.email.reportValidity();return;}
+   if(usuario&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(usuario)){form.elements.email.setCustomValidity('Informe um e-mail válido, como nome@gmail.com.');form.elements.email.reportValidity();return;}
    const existing=db.students.find(item=>item.id===form.dataset.id);
    const senha=String(data.get('senha')??'');
    const querAcesso=!!usuario&&(!existing?.linked||senha);
-   if(senha&&senha.length<8||querAcesso&&!senha||senha&&!usuario){const e=form.elements.senha;e.setCustomValidity(!usuario?'Informe o usuário do aluno.':'Informe uma senha provisória com 8 ou mais caracteres.');e.reportValidity();return;}
+   if(senha&&senha.length<8||querAcesso&&!senha||senha&&!usuario){const e=form.elements.senha;e.setCustomValidity(!usuario?'Informe o e-mail do aluno.':'Informe uma senha provisória com 8 ou mais caracteres.');e.reportValidity();return;}
    if(querAcesso)acesso=senha;
    const student=existing??newStudent(uid(),str('studentName'),str('goal'));
    Object.assign(student,{name:str('studentName'),goal:str('goal'),date:str('date'),alerts:str('alerts'),preferred:str('preferred'),availability:num('availability'),activities:[str('at0'),str('at1'),str('at2')],email:str('email').toLowerCase()});
