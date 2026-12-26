@@ -182,6 +182,21 @@ const DM=(()=>{
   });
   return fila;
  }
+ async function msgFuncao(e){try{const j=await e.context.json();if(j?.erro)return j.erro;}catch{}return null;}
+ const definirAcesso=(id,senha)=>{ if(!sb)return Promise.resolve();
+  return enfileirar(async()=>{
+   const r=await sb.functions.invoke('definir-acesso',{body:{aluno_id:id,senha}});
+   if(r.error){const m=await msgFuncao(r.error);if(m){notify(m);await carregar();render();return;}throw r.error;}
+   await carregar();render();notify(r.data?.acao==='redefinida'?'Nova senha provisória definida. Passe ao aluno.':'Acesso criado. Passe o usuário e a senha provisória ao aluno.');
+  });};
+ const criarProfessor=(email,senha)=>{ if(!sb)return Promise.resolve();
+  return enfileirar(async()=>{
+   const r=await sb.functions.invoke('definir-acesso',{body:{acao:'professor',email,senha}});
+   if(r.error){const m=await msgFuncao(r.error);if(m){notify(m);return;}throw r.error;}
+   notify('Professor adicionado. Passe o e-mail e a senha provisória a ele.');
+  });};
+ const apagarAluno=id=>{ if(!sb)return Promise.resolve();
+  return enfileirar(async()=>{falha(await sb.rpc('apagar_aluno',{p_aluno:id}));delete snap[id];await carregar();render();},'Aluno apagado.');};
  const sync=msg=>enfileirar(async()=>{await gravarAlunos();},msg);
  const syncAulas=msg=>enfileirar(async()=>{await gravarAulas();await carregar();render();},msg);
 
@@ -314,6 +329,6 @@ const DM=(()=>{
    try{await excluirConta();notify('Conta excluída.');}catch(e){notify(erroAmigavel(e));}
   }
  });
- return {state,ambiente:cfg.ambiente,iniciar,sync,syncAulas,tela,sair,get role(){return role;},get ativo(){return !!sb;},get user(){return user;}};
+ return {state,ambiente:cfg.ambiente,iniciar,sync,definirAcesso,criarProfessor,apagarAluno,syncAulas,tela,sair,get role(){return role;},get ativo(){return !!sb;},get user(){return user;}};
 })();
 DM.iniciar();

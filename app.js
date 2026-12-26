@@ -30,7 +30,7 @@ let week=1, session='A', toastTimer;
 const app=document.querySelector('#app');
 const dialog=document.querySelector('#dialog');
 const baseRole={professor:{label:'Professor'},aluno:{label:'Aluno'}};
-const links={professor:[['visao','Visão geral'],['calendario','Calendário de aulas'],['frequencia','Frequência'],['checkin','Check-in de dor'],['alunos','Alunos'],['avaliacoes','Avaliações'],['privadas','Observações privadas'],['plano','Planejamento'],['avulsos','Treinos avulsos'],['pagamentos','Pagamentos'],['diario','Diário de sessões'],['biblioteca','Biblioteca'],['cargas','Registro de cargas'],['relatorio','Relatório'],['capa','Foto da capa']],aluno:[['visao','Minha evolução'],['calendario','Calendário de aulas'],['frequencia','Frequência'],['checkin','Check-in de dor'],['plano','Meu treino'],['avulsos','Treinos avulsos'],['pagamentos','Pagamentos'],['diario','Minhas sessões'],['relatorio','Meu relatório']]};
+const links={professor:[['visao','Visão geral'],['calendario','Calendário de aulas'],['frequencia','Frequência'],['checkin','Check-in de dor'],['alunos','Alunos'],['avaliacoes','Avaliações'],['privadas','Observações privadas'],['plano','Planejamento'],['avulsos','Treinos avulsos'],['pagamentos','Pagamentos'],['diario','Diário de sessões'],['biblioteca','Biblioteca'],['cargas','Registro de cargas'],['relatorio','Relatório'],['capa','Foto da capa'],['equipe','Equipe']],aluno:[['visao','Minha evolução'],['calendario','Calendário de aulas'],['frequencia','Frequência'],['checkin','Check-in de dor'],['plano','Meu treino'],['avulsos','Treinos avulsos'],['pagamentos','Pagamentos'],['diario','Minhas sessões'],['relatorio','Meu relatório']]};
 const labels={canceled:'Cancelada',done:'Concluída',missed:'Falta registrada',pending:'Não registrada'};
 const format=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
 const fnum=value=>value==null||value===''?'—':format.format(value);
@@ -63,7 +63,7 @@ function hero(){
 }
 function login(role){ return DM.tela(role); }
 function current(){ if(auth==='aluno')return db.students.find(s=>s.id===studentId);return db.students.find(s=>s.id===selected)??db.students[0]; }
-const SEM_ALUNO=['alunos','calendario','pagamentos','biblioteca','capa']; // telas do professor que funcionam sem nenhuma aluna cadastrada
+const SEM_ALUNO=['equipe','alunos','calendario','pagamentos','biblioteca','capa']; // telas do professor que funcionam sem nenhuma aluna cadastrada
 function portal(role,page){
  const s=current();
  const prof=role==='professor';
@@ -72,7 +72,7 @@ function portal(role,page){
  const [title,subtitle]=page==='visao'?[prof?s.name:'Olá, '+s.name,s.goal]:[links[role].find(([key])=>key===page)?.[1],page==='calendario'?(prof?calendarSubtitle():s.name):page==='pagamentos'?(prof?'Gestão de cobranças':s.name):['alunos','biblioteca','capa'].includes(page)?'':s.name+' · '+(s.goal||'Programa de 12 semanas')];
  const trainingTools=!prof&&['plano','avulsos'].includes(page)?checkInSummary(s,prof)+restPanel():'';
  const pages={visao:()=>paymentAlerts(s,prof)+checkInSummary(s,prof)+overview(s,role),
- frequencia:()=>frequencyPage(s,prof),checkin:()=>checkInPage(s,prof),privadas:()=>privateNotes(s),calendario:()=>`<div id="class-agenda">${calendarPage(prof)}</div>`,alunos:studentList,avaliacoes:()=>assessments(s),plano:()=>trainingTools+schedule(s,prof),avulsos:()=>trainingTools+extraWorkouts(s,prof),pagamentos:()=>payments(prof),diario:()=>diary(s,prof),biblioteca:catalog,cargas:()=>loads(s),relatorio:()=>report(s,prof),capa:cover};
+ frequencia:()=>frequencyPage(s,prof),checkin:()=>checkInPage(s,prof),privadas:()=>privateNotes(s),calendario:()=>`<div id="class-agenda">${calendarPage(prof)}</div>`,alunos:studentList,equipe:teamPage,avaliacoes:()=>assessments(s),plano:()=>trainingTools+schedule(s,prof),avulsos:()=>trainingTools+extraWorkouts(s,prof),pagamentos:()=>payments(prof),diario:()=>diary(s,prof),biblioteca:catalog,cargas:()=>loads(s),relatorio:()=>report(s,prof),capa:cover};
  return `<div class="wrap portal"><aside class="side" aria-label="Menu do portal"><div class="side-label">Área do ${role}</div>${prof&&!['pagamentos','calendario'].includes(page)?`<label class="side-label" for="student-select">Aluno selecionado</label><select id="student-select" aria-label="Selecionar aluno">${db.students.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}<nav aria-label="Seções do portal">${links[role].map(([key,label])=>`<a href="#${role}/${key}" ${key===page?'aria-current="page"':''}>${label}</a>`).join('')}</nav><button class="text-btn" data-action="logout">Sair</button>${!prof?'<button class="text-btn" data-dm-action="excluir">Excluir minha conta</button>':''}</aside><main class="main"><div class="banner"><div><span class="eyebrow">Dor &amp; Movimento</span><h1>${esc(title)}</h1>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div>${DM.ambiente==="teste"?'<span class="tag">Ambiente de teste</span>':''}</div>${!prof||page==='visao'||page==='calendario'?'<div id="class-reminders" aria-live="polite"></div>':''}${pages[page]()}</main></div>`;
 }
 function overview(s,role){
@@ -165,6 +165,9 @@ document.addEventListener('click',event=>{
 function evaluationTable(s,keys=metrics.map(m=>m[0]),delta=false){
  return `<div class="table-scroll"><table><thead><tr><th scope="col">Indicador</th>${markers.map(x=>`<th scope="col">${x}</th>`).join('')}${delta?'<th scope="col">Δ S12–S0</th>':''}</tr></thead><tbody>${metrics.filter(([key])=>keys.includes(key)).map(([key,label])=>`<tr><th scope="row">${esc(etitle(s,key,label))}</th>${markers.map(m=>`<td>${fnum(s.assessment[m]?.[key])}</td>`).join('')}${delta?`<td>${signed(change(s,key))}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
 }
+function teamPage(){
+ return `<section class="card"><h2>Adicionar professor</h2><p class="muted">Quem for adicionado vê só os próprios alunos. Ele entra com o e-mail e a senha provisória e cria a senha dele no primeiro acesso.</p><form data-form="team" class="form-grid"><label class="field full">E-mail do professor<input type="email" name="email" required autocomplete="off"></label><label class="field full">Senha provisória (mín. 8 caracteres)<input type="text" name="senha" required minlength="8" autocomplete="off"></label><div class="full"><button class="btn" type="submit">Adicionar professor</button></div></form></section>`;
+}
 function studentList(){
  return `<section class="card"><div class="panel-head" style="margin-top:0"><div><h2>Seus alunos</h2><p class="muted">Abra uma ficha para ver o acompanhamento individual.</p></div><button class="btn" data-action="new-student">Cadastrar aluno</button></div><label class="field">Buscar aluno<input type="search" id="find-student" placeholder="Digite um nome"></label><div id="student-results">${studentRows('')}</div></section>`;
 }
@@ -173,7 +176,7 @@ function studentRows(query){
  return list.length?list.map(s=>{const info=stats(s);return `<div class="entry"><div><strong>${esc(s.name)}</strong><p class="muted small">${esc(s.goal||'Sem objetivo cadastrado')} · ${info.done}/${info.total} sessões concluídas</p></div><button class="btn outline compact" data-action="select-student" data-value="${esc(s.id)}">Abrir ficha</button></div>`;}).join(''):'<p class="empty">Nenhum aluno encontrado.</p>';
 }
 function assessments(s){
- return `<div class="cards-grid"><section class="card wide"><div class="panel-head" style="margin-top:0"><div><h2>Ficha inicial</h2><p class="muted">Meta, condições relatadas e atividades significativas.</p></div><button class="btn outline compact" data-action="edit-student">Editar ficha</button></div><div class="form-grid"><div><strong>Início</strong><p>${dateLabel(s.date)}</p></div><div><strong>Disponibilidade semanal</strong><p>${fnum(s.availability)} sessões</p></div><div><strong>Condições relatadas</strong><p>${esc(s.alerts||'—')}</p></div><div><strong>Preferências e equipamentos</strong><p>${esc(s.preferred||'—')}</p></div><div class="full"><strong>Atividades significativas</strong><p>${esc(s.activities.filter(Boolean).join(' · ')||'—')}</p></div></div></section><section class="card wide"><h2>Reavaliações</h2><div class="sessions">${markers.map((m,i)=>`<button class="btn ${i?'outline':''} compact" data-action="assessment" data-value="${m}">Editar ${m}</button>`).join('')}</div>${evaluationTable(s,undefined,true)}<p class="note">EVN e BPI são indicadores distintos. Interprete o sono conforme o sentido da escala utilizada.</p></section></div>`;
+ return `<div class="cards-grid"><section class="card wide"><div class="panel-head" style="margin-top:0"><div><h2>Ficha inicial</h2><p class="muted">Meta, condições relatadas e atividades significativas.</p></div><div class="button-row"><button class="btn outline compact" data-action="edit-student">Editar ficha</button><button class="btn outline compact" data-action="end-plan">Encerrar plano</button></div></div><div class="form-grid"><div><strong>Início</strong><p>${dateLabel(s.date)}</p></div><div><strong>Disponibilidade semanal</strong><p>${fnum(s.availability)} sessões</p></div><div><strong>Condições relatadas</strong><p>${esc(s.alerts||'—')}</p></div><div><strong>Preferências e equipamentos</strong><p>${esc(s.preferred||'—')}</p></div><div class="full"><strong>Atividades significativas</strong><p>${esc(s.activities.filter(Boolean).join(' · ')||'—')}</p></div></div></section><section class="card wide"><h2>Reavaliações</h2><div class="sessions">${markers.map((m,i)=>`<button class="btn ${i?'outline':''} compact" data-action="assessment" data-value="${m}">Editar ${m}</button>`).join('')}</div>${evaluationTable(s,undefined,true)}<p class="note">EVN e BPI são indicadores distintos. Interprete o sono conforme o sentido da escala utilizada.</p></section></div>`;
 }
 const moneyFormat=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const money=cents=>moneyFormat.format(cents/100);
@@ -449,15 +452,15 @@ function openForm(title,name,fields,attrs='',extra='',submitLabel='Salvar'){
  dialog.addEventListener('close',()=>focusTarget?.isConnected&&focusTarget.focus(),{once:true});
 }
 function field(label,name,value='',options={}){
- const {type='text',full=false,required=false,min,max,step,choices}=options;
- const attrs=`name="${name}" ${required?'required':''} ${min!=null?`min="${min}"`:''} ${max!=null?`max="${max}"`:''} ${step!=null?`step="${step}"`:''}`;
+ const {type='text',full=false,required=false,min,max,step,choices,readonly=false,autocomplete}=options;
+ const attrs=`name="${name}" ${required?'required':''} ${readonly?'readonly':''} ${autocomplete?`autocomplete="${autocomplete}"`:''} ${min!=null?`min="${min}"`:''} ${max!=null?`max="${max}"`:''} ${step!=null?`step="${step}"`:''}`;
  const input=choices?`<select ${attrs}>${choices.map(([key,text])=>`<option value="${esc(key)}" ${String(key)===String(value)?'selected':''}>${esc(text)}</option>`).join('')}</select>`:type==='textarea'?`<textarea ${attrs}>${esc(value)}</textarea>`:`<input type="${type}" value="${esc(value)}" ${attrs}>`;
  return `<label class="field ${full?'full':''}">${esc(label)}${input}</label>`;
 }
 const nopt=(max=100,min=0,step=1)=>({type:'number',min,max,step});
 function editStudent(s){
  openForm(s?'Editar ficha':'Cadastrar aluno','student',
- field('Nome','studentName',s?.name,{required:true})+field('Usuário do aluno para entrar (ex.: alice_santos)','email',s?.email,{full:true,required:!s})+field('Data inicial','date',s?.date,{type:'date'})+
+ field('Nome','studentName',s?.name,{required:true})+field('Usuário do aluno para entrar (ex.: alice_santos)','email',s?.email,{full:true,required:!s,readonly:!!s?.linked})+field(s?.linked?'Nova senha provisória (só se o aluno esqueceu a senha)':'Senha provisória (mín. 8 caracteres; o aluno troca no 1º acesso)','senha','',{full:true,required:!s,autocomplete:'off'})+field('Data inicial','date',s?.date,{type:'date'})+
  field('Objetivo principal','goal',s?.goal,{full:true})+field('Sessões disponíveis por semana','availability',s?.availability??3,nopt(7,1))+
  field('Preferências e equipamentos','preferred',s?.preferred)+field('Condições relatadas / alertas','alerts',s?.alerts,{full:true})+
  [0,1,2].map(i=>field('Atividade significativa '+(i+1),'at'+i,s?.activities[i],{full:true})).join(''),
@@ -545,6 +548,10 @@ document.addEventListener('click',event=>{
   case 'select-student':selected=value;week=1;session='A';location.hash='professor/visao';break;
   case 'new-student':editStudent();break;
   case 'edit-student':editStudent(s);break;
+  case 'go-report':dialog.close();location.hash='professor/relatorio';break;
+  case 'end-plan':openForm('Encerrar plano e apagar aluno','delete-student',
+   `<p class="full">Isto apaga <b>${esc(s.name)}</b>, todo o histórico e o login. <b>Não dá para desfazer.</b> Se quiser guardar o acompanhamento, abra o relatório e use "Imprimir / salvar PDF" antes.</p>`+field('Digite o nome do aluno para confirmar','confirma','',{full:true,required:true,autocomplete:'off'}),
+   `data-id="${esc(s.id)}"`,'<button type="button" class="btn outline" data-action="go-report">Ver relatório (PDF)</button>','Apagar para sempre');break;
   case 'assessment':openAssessment(s,value);break;
   case 'log':openDiary(s,value);break;
   case 'extra-workout':openExtraWorkout(s,value);break;
@@ -567,16 +574,31 @@ document.addEventListener('submit',event=>{
  if(auth!=='professor')return;
  const data=new FormData(form), str=key=>String(data.get(key)??'').trim(), num=key=>str(key)===''?null:Number(str(key));
  const s=current(),value=form.dataset.value;
+ let acesso=null,acessoId=null;
  switch(form.dataset.form){
+  case 'team': {
+   const em=str('email'),se=String(data.get('senha')??'');
+   if(se.length<8){form.elements.senha.setCustomValidity('Use 8 ou mais caracteres.');form.elements.senha.reportValidity();return;}
+   DM.criarProfessor(em,se);form.reset();return;
+  }
+  case 'delete-student': {
+   const alvo=db.students.find(x=>x.id===form.dataset.id);if(!alvo)return;
+   if(str('confirma').toLowerCase()!==alvo.name.trim().toLowerCase()){form.elements.confirma.setCustomValidity('O nome não confere.');form.elements.confirma.reportValidity();return;}
+   dialog.close();selected=null;location.hash='professor/alunos';DM.apagarAluno(alvo.id);return;
+  }
   case 'student': {
    if(!str('studentName')){form.elements.studentName.setCustomValidity('Informe um nome.');form.elements.studentName.reportValidity();return;}
    const usuario=str('email').toLowerCase();
    if(usuario&&!/^[a-z0-9._-]{3,30}$/.test(usuario)){form.elements.email.setCustomValidity('Use de 3 a 30 letras, números, ponto, traço ou _ (sem espaços e sem acentos).');form.elements.email.reportValidity();return;}
    const existing=db.students.find(item=>item.id===form.dataset.id);
+   const senha=String(data.get('senha')??'');
+   const querAcesso=!!usuario&&(!existing?.linked||senha);
+   if(senha&&senha.length<8||querAcesso&&!senha||senha&&!usuario){const e=form.elements.senha;e.setCustomValidity(!usuario?'Informe o usuário do aluno.':'Informe uma senha provisória com 8 ou mais caracteres.');e.reportValidity();return;}
+   if(querAcesso)acesso=senha;
    const student=existing??newStudent(uid(),str('studentName'),str('goal'));
    Object.assign(student,{name:str('studentName'),goal:str('goal'),date:str('date'),alerts:str('alerts'),preferred:str('preferred'),availability:num('availability'),activities:[str('at0'),str('at1'),str('at2')],email:str('email').toLowerCase()});
    if(!existing)db.students.push(student);
-   selected=student.id;break;
+   selected=student.id;acessoId=student.id;break;
   }
   case 'assessment':s.assessment[value]=Object.fromEntries(metrics.map(([key])=>[key,num(key)]));break;
   case 'diary':s.diary[week+value]={status:str('status'),replacement:['missed','canceled'].includes(str('status'))?str('replacement'):'none',date:str('date'),duration:num('duration'),rpe:num('rpe'),before:num('before'),after:num('after'),response:str('response'),notes:str('notes')};break;
@@ -609,11 +631,12 @@ document.addEventListener('submit',event=>{
   case 'report':s.summary=str('summary');s.continuity=str('continuity');break;
  }
  render();save();
+ if(acesso)DM.definirAcesso(acessoId,acesso);
 });
 function filterCatalog(){document.querySelector('#exercise-results').innerHTML=catalogRows(document.querySelector('#exercise-search').value,document.querySelector('#exercise-category').value);}
 document.addEventListener('input',event=>{
  const el=event.target;
- if(el.name==='note'||el.form?.dataset.form==='charge'||el.name==='studentName'||el.name==='email'||el.form?.dataset.form==='extra-workout')el.setCustomValidity('');
+ if(el.name==='note'||el.form?.dataset.form==='charge'||el.name==='studentName'||el.name==='email'||el.name==='senha'||el.name==='confirma'||el.form?.dataset.form==='extra-workout')el.setCustomValidity('');
  if(el.id==='find-student')document.querySelector('#student-results').innerHTML=studentRows(el.value);
  if(el.id==='exercise-search')filterCatalog();
 });
