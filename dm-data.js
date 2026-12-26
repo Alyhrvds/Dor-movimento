@@ -318,6 +318,28 @@ const DM=(()=>{
    if(tipo==='termo')await aceitarTermo();
   }catch(e){console.error(e);ocupado(form,false);const f=document.querySelector('form[data-dm]');if(f)msg(f,erroAmigavel(e));}
  });
+ /* olho para mostrar/ocultar a senha em todos os campos de senha */
+ const OLHO='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+ const OLHO_RISCADO='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18 18 0 0 1 4.1-5M9.9 5.2A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+ function colocarOlhos(){
+  document.querySelectorAll('input[type=password]:not([data-olho])').forEach(i=>{
+   i.dataset.olho='1';
+   const w=document.createElement('span');w.className='pw';
+   i.parentNode.insertBefore(w,i);w.appendChild(i);
+   const b=document.createElement('button');b.type='button';b.className='eye';b.setAttribute('aria-label','Mostrar senha');b.setAttribute('aria-pressed','false');b.innerHTML=OLHO;
+   w.appendChild(b);
+  });
+ }
+ new MutationObserver(colocarOlhos).observe(document.documentElement,{childList:true,subtree:true});
+ colocarOlhos();
+ document.addEventListener('click',ev=>{
+  const b=ev.target.closest?.('.eye');if(!b)return;
+  const i=b.parentNode.querySelector('input');if(!i)return;
+  const ver=i.type==='password';
+  i.type=ver?'text':'password';
+  b.innerHTML=ver?OLHO_RISCADO:OLHO;
+  b.setAttribute('aria-label',ver?'Ocultar senha':'Mostrar senha');b.setAttribute('aria-pressed',ver?'true':'false');
+ });
  document.addEventListener('click',async ev=>{
   const b=ev.target.closest?.('[data-dm-action]');if(!b)return;
   const a=b.dataset.dmAction;
