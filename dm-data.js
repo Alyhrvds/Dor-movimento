@@ -182,7 +182,7 @@ const DM=(()=>{
   });
   return fila;
  }
- async function msgFuncao(e){try{const j=await e.context.json();if(j?.erro)return j.erro;}catch{}return null;}
+ async function msgFuncao(e){let st='';try{st=e.context?.status||'';const j=await e.context.clone().json();if(j?.erro)return j.erro;const m=j?.message||j?.msg||j?.error;if(m)return 'Falha na função ('+st+'): '+m;}catch{}return st?'Falha na função (código '+st+'). Veja os Logs da função no Supabase.':null;}
  const definirAcesso=(id,senha)=>{ if(!sb)return Promise.resolve();
   return enfileirar(async()=>{
    const r=await sb.functions.invoke('definir-acesso',{body:{aluno_id:id,senha}});
