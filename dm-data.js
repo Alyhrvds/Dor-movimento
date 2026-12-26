@@ -185,13 +185,13 @@ const DM=(()=>{
  async function msgFuncao(e){let st='';try{st=e.context?.status||'';const j=await e.context.clone().json();if(j?.erro)return j.erro;const m=j?.message||j?.msg||j?.error;if(m)return 'Falha na função ('+st+'): '+m;}catch{}return st?'Falha na função (código '+st+'). Veja os Logs da função no Supabase.':null;}
  const definirAcesso=(id,senha)=>{ if(!sb)return Promise.resolve();
   return enfileirar(async()=>{
-   const r=await sb.functions.invoke('definir-acesso',{body:{aluno_id:id,senha}});
+   const r=await sb.functions.invoke('quick-responder',{body:{aluno_id:id,senha}});
    if(r.error){const m=await msgFuncao(r.error);if(m){notify(m);await carregar();render();return;}throw r.error;}
    await carregar();render();notify(r.data?.acao==='redefinida'?'Nova senha provisória definida. Passe ao aluno.':'Acesso criado. Passe o usuário e a senha provisória ao aluno.');
   });};
  const criarProfessor=(email,senha)=>{ if(!sb)return Promise.resolve();
   return enfileirar(async()=>{
-   const r=await sb.functions.invoke('definir-acesso',{body:{acao:'professor',email,senha}});
+   const r=await sb.functions.invoke('quick-responder',{body:{acao:'professor',email,senha}});
    if(r.error){const m=await msgFuncao(r.error);if(m){notify(m);return;}throw r.error;}
    notify('Professor adicionado. Passe o e-mail e a senha provisória a ele.');
   });};
