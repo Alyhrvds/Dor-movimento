@@ -22,6 +22,7 @@ const DM=(()=>{
  const iso=ms=>new Date(ms).toISOString();
  const semUndef=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==null));
  const erroAmigavel=e=>{
+  if(e?.aviso)return e.aviso;
   const c=e?.code,m=e?.message||'';
   if(/senha diferente da provis/i.test(m))return m;
   if(/same password|different from the old/i.test(m))return 'Escolha uma senha diferente da atual.';
@@ -233,9 +234,19 @@ const DM=(()=>{
   }catch(e){console.error(e);try{localStorage.removeItem('dm-auth');}catch{}limpar();state.stage='pronto';render();notify('Não foi possível abrir a sessão. Entre de novo.');}
  }
  function limpar(){state.forcada=false;senhaDigitada=null;user=null;role=null;auth=null;studentId=null;db.students=[];lessons=[];snap={};snapAulas={};}
- async function entrar(email,senha){
+ async function entrar(email,senha,area){
   const r=await sb.auth.signInWithPassword({email:paraEmail(email),password:senha});
   if(r.error)throw r.error;
+  if(area){ // cada login só vale na sua própria área
+   const pp=await sb.from('perfis').select('papel').eq('id',r.data.user.id).maybeSingle();
+   const papel=pp.data?.papel;
+   if(papel&&papel!==area){
+    try{await sb.auth.signOut();}catch{}limpar();
+    const e=new Error('area errada');
+    e.aviso=papel==='professor'?'Esse login é de professor e não pertence à área do aluno. Use a aba Professor.':'Esse login é de aluno e não pertence à área do professor. Use a aba Aluno.';
+    throw e;
+   }
+  }
   senhaDigitada=senha;
   await depoisDeEntrar();
  }
@@ -296,7 +307,7 @@ const DM=(()=>{
   ev.preventDefault();ocupado(form,true);msg(form,'');
   try{
    if(tipo==='entrar'){
-    const d=new FormData(form);await entrar(d.get('email'),d.get('senha'));
+    const d=new FormData(form);await entrar(d.get('email'),d.get('senha'),form.dataset.role);
     if(role&&form.dataset.role!==role&&state.stage==='pronto')location.hash=role+'/visao';
    }
    if(tipo==='senha'){
