@@ -40,7 +40,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&
 const getExercise=id=>library.find(row=>row[0]===id);
 const etitle=(s,key,label)=>key.startsWith('at')?(s.activities[Number(key.at(-1))-1]||label):label;
 const uid=()=>globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random().toString(36).slice(2);
-function notify(message) { const toast=document.querySelector('#toast');toast.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.textContent='',3300); }
+function notify(message,ms=3300) { const toast=document.querySelector('#toast');toast.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.textContent='',ms); }
 function save(message='Alterações salvas.') {
  try { localStorage.setItem(dbKey+'-foto',JSON.stringify(db.photo||'')); } catch {}
  DM.sync(message);

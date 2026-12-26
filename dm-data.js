@@ -179,7 +179,7 @@ const DM=(()=>{
    catch(e){
    console.error(e);
    if(semRede(e)){notify('Sem conexão. Sua alteração ainda não foi salva; ela será enviada quando a internet voltar.');return;}
-   notify(erroAmigavel(e));try{await carregar();}catch{}render();}
+   notify(erroAmigavel(e),15000);try{await carregar();}catch{}render();}
   });
   return fila;
  }
@@ -187,13 +187,13 @@ const DM=(()=>{
  const definirAcesso=(id,senha)=>{ if(!sb)return Promise.resolve();
   return enfileirar(async()=>{
    const r=await sb.functions.invoke('quick-responder',{body:{aluno_id:id,senha}});
-   if(r.error){const m=await msgFuncao(r.error);if(m){notify(m);await carregar();render();return;}throw r.error;}
+   if(r.error){const m=await msgFuncao(r.error);if(m){notify(m,20000);await carregar();render();return;}throw r.error;}
    await carregar();render();notify(r.data?.acao==='redefinida'?'Nova senha provisória definida. Passe ao aluno.':'Acesso criado. Passe o usuário e a senha provisória ao aluno.');
   });};
  const criarProfessor=(email,senha)=>{ if(!sb)return Promise.resolve();
   return enfileirar(async()=>{
    const r=await sb.functions.invoke('quick-responder',{body:{acao:'professor',email,senha}});
-   if(r.error){const m=await msgFuncao(r.error);if(m){notify(m);return;}throw r.error;}
+   if(r.error){const m=await msgFuncao(r.error);if(m){notify(m,20000);return;}throw r.error;}
    notify('Professor adicionado. Passe o e-mail e a senha provisória a ele.');
   });};
  const apagarAluno=id=>{ if(!sb)return Promise.resolve();
