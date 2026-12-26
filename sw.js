@@ -1,5 +1,5 @@
 // Guarda só os arquivos do app (para abrir rápido). Dados nunca ficam em cache.
-const V='dm-v11-17';
+const V='dm-v11-18';
 const ARQ=['./','index.html','app.js','calendar.js','calendar.css','tracking.js','tracking.css','touch.css','privacidade.html','dm-data.js','vendor/supabase.js','hero.webp','icon-192.png','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
