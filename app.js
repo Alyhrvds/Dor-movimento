@@ -224,7 +224,7 @@ function paymentRow({student,charge,status},prof){
 }
 function payments(prof){
  const rows=paymentList().filter(row=>!prof||!paymentFilters.student||row.student.id===paymentFilters.student);
- const note='<p class="payment-note">Demonstração com valores fictícios. Nenhum dinheiro será transferido.</p>';
+ const note=window.DM_PIX?'':'<p class="payment-note">Demonstração com valores fictícios. Nenhum dinheiro será transferido.</p>';
  if(!prof){
   const pending=rows.filter(row=>!row.charge.paid);
   const history=rows.filter(row=>row.charge.paid);
@@ -246,6 +246,7 @@ function payments(prof){
  return `<div class="pay-totals">${totals}</div>
  <section class="card pay-list">
   <div class="panel-head"><h2>Cobranças</h2><button class="btn" data-action="charge">Nova cobrança</button></div>
+  <p class="muted">${window.DM_PIX?`Pix cadastrado: <b>${esc(window.DM_PIX.chave)}</b> · `:'<b>Pix ainda não cadastrado.</b> Os pagamentos são só demonstração. '}<button type="button" class="text-btn" data-action="pix-config">${window.DM_PIX?'Editar Pix':'Cadastrar meu Pix'}</button></p>
   <div class="form-grid">
    ${field('Aluno','filterStudent',paymentFilters.student,{choices:[['','Todos os alunos'],...db.students.map(s=>[s.id,s.name])]})}
    ${field('Situação','filterStatus',paymentFilters.status,{choices:[['','Todas as situações'],...Object.entries(paymentLabels)]})}
@@ -253,8 +254,38 @@ function payments(prof){
   ${filtered.map(row=>paymentRow(row,true)).join('')||'<p class="empty">Nenhuma cobrança para esta seleção.</p>'}
  </section>`;
 }
+
+/* ---------- Pix real (BR Code estático com valor) ---------- */
+function pixTexto(t,n){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 .\-]/g,' ').replace(/\s+/g,' ').trim().toUpperCase().slice(0,n);}
+function pixCRC(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF;}return c.toString(16).toUpperCase().padStart(4,'0');}
+function pixPayload(cfg,cents){
+ const f=(id,v)=>id+String(v.length).padStart(2,'0')+v;
+ const p=f('00','01')+f('01','11')+f('26',f('00','br.gov.bcb.pix')+f('01',String(cfg.chave).trim()))+f('52','0000')+f('53','986')+f('54',(cents/100).toFixed(2))+f('58','BR')+f('59',pixTexto(cfg.nome,25)||'RECEBEDOR')+f('60',pixTexto(cfg.cidade,15)||'BRASIL')+f('62',f('05','***'))+'6304';
+ return p+pixCRC(p);
+}
+function pixQR(code){
+ try{const q=qrcode(0,'M');q.addData(code);q.make();return q.createSvgTag({cellSize:5,margin:4,scalable:true});}catch(e){return '';}
+}
+function openPix(){
+ const c=window.DM_PIX||{};
+ openForm('Meu Pix (para receber dos alunos)','pix',
+  field('Chave Pix (CPF, telefone com +55, e-mail ou chave aleatória)','chave',c.chave||'',{full:true,required:true})+
+  field('Nome que aparece para o aluno (até 25 letras)','nome',c.nome||'',{required:true,max:25})+
+  field('Cidade (até 15 letras)','cidade',c.cidade||'',{required:true,max:15})+
+  '<p class="muted full">O app monta o QR Code e o Pix Copia e Cola de cada cobrança, já com o valor. O dinheiro cai direto na conta do Gabriel. Depois que o Pix cair, ele marca a cobrança como paga.</p>');
+}
 function openCheckout(row){
  const {charge,student}=row;
+ if(window.DM_PIX){
+  const code=pixPayload(window.DM_PIX,charge.cents);
+  openForm('Pagar com Pix','pix-pay',`<div class="full checkout"><div class="checkout-summary"><div><strong>${esc(charge.description)}</strong><span>Vencimento em ${dateLabel(charge.due)}</span></div><b>${money(charge.cents)}</b></div>
+   <div class="pix-panel"><div class="pix-qr" role="img" aria-label="QR Code do Pix">${pixQR(code)}</div>
+   <div><strong>Pix Copia e Cola</strong><p>Abra o app do seu banco, escolha Pix e leia o QR Code ou cole o código.</p>
+   <input aria-label="Código Pix Copia e Cola" readonly value="${esc(code)}">
+   <button type="button" class="text-btn" data-action="copy-pix">Copiar código</button><span class="copy-feedback" role="status"></span></div></div>
+   <p class="checkout-notice">Recebedor: ${esc(pixTexto(window.DM_PIX.nome,25))}. Depois que o Pix cair, o Gabriel confirma e a cobrança aparece como paga.</p></div>`,'','','Fechar');
+  return;
+ }
  const fields=`<div class="full checkout">
   <div class="checkout-summary">
    <div><strong>${esc(charge.description)}</strong><span>Vencimento em ${dateLabel(charge.due)}</span></div>
@@ -566,6 +597,7 @@ document.addEventListener('click',event=>{
  if(action.startsWith('lesson-')){calendarAction(action.slice(7),value);return;}
  if(action==='program'){document.querySelector('#programa').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return;}
  if(action==='video'){openVideo(value);return;}
+ if(action==='pix-config'){if(auth==='professor')openPix();return;}
  if(action==='logout'){DM.sair();return;}
  if(action==='close'){dialog.close();return;}
  if(action==='copy-pix'){copyDemoPix(button);return;}
@@ -597,6 +629,7 @@ document.addEventListener('submit',event=>{
  const form=event.target;
  if(!form.dataset.form)return;
  event.preventDefault();
+ if(form.dataset.form==='pix-pay'){dialog.close();return;}
  if(form.dataset.form==='pain'){submitPain(form);return;}
  if(form.dataset.form==='private-note'){submitNote(form);return;}
  if(form.dataset.form==='attendance'){submitAttendance(form);return;}
@@ -607,6 +640,11 @@ document.addEventListener('submit',event=>{
  const s=current(),value=form.dataset.value;
  let acesso=null,acessoId=null;
  switch(form.dataset.form){
+  case 'pix': {
+   const ch=str('chave'),no=pixTexto(str('nome'),25),ci=pixTexto(str('cidade'),15);
+   if(ch.length<3||!no||!ci){notify('Preencha chave, nome e cidade (só letras e números).',5000);return;}
+   dialog.close();DM.salvarPix(ch,no,ci);return;
+  }
   case 'video': {
    const u=String(data.get('url')??'').trim();
    if(u&&!videoEmbed(u)){form.elements.url.setCustomValidity('Link não reconhecido. Use YouTube, Vimeo ou Google Drive.');form.elements.url.reportValidity();return;}
