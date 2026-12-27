@@ -340,7 +340,7 @@ function showReceipt(row,confirmed=false){
  document.querySelector('#dialog-content').innerHTML=`<section class="pay-receipt">
    <div class="receipt-check" aria-hidden="true">✓</div>
    <h2 id="dialog-title">${title}</h2>
-   <p>Simulação sem valor bancário</p>
+   ${window.DM_PIX?'':'<p>Simulação sem valor bancário</p>'}
    <strong>${money(charge.cents)}</strong>
    <dl>${items.map(([key,value])=>`<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
    <button class="btn" data-action="close">Voltar aos pagamentos</button>
@@ -420,7 +420,7 @@ function submitPayment(form){
  }else{
   charge.method=data.get('method');
   charge.paid=prof?data.get('paid'):paymentDate();
-  message=prof?'Recebimento registrado.':'Pagamento simulado. Veja o histórico abaixo.';
+  message=prof||window.DM_PIX?'Recebimento registrado.':'Pagamento simulado. Veja o histórico abaixo.';
  }
  paymentFilters.status='';
  render();
