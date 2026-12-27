@@ -423,7 +423,7 @@ function schedule(s,prof){
  const exercises=s.plan.filter(e=>e.session===session);
  return `<section class="card block"><h3>Plano de 12 semanas</h3><div class="weeks">${weekButtons(s)}</div><div class="entry"><div><span class="tag">${phase[0]}</span><p>${weekGoals[week-1]}</p></div><strong>${info.done}/3 concluídas</strong></div><div class="phasebar" aria-hidden="true"><span style="width:${info.done/3*100}%"></span></div></section>
  <section class="card"><div class="panel-head" style="margin-top:0"><div><h3>Exercícios da sessão ${session}</h3><p class="muted small">Treino de referência do programa.</p></div>${prof?'<button class="btn compact" data-action="exercise">Adicionar exercício</button>':''}</div><div class="sessions">${planned.map(x=>`<button class="btn outline compact" data-action="session" data-value="${x}" aria-pressed="${session===x}">Sessão ${x}</button>`).join('')}</div>
- ${exercises.length?`<div class="table-scroll"><table><thead><tr><th>Exercício</th><th>Séries</th><th>Reps / tempo</th><th>Resistência</th><th>RPE</th><th>Pausa</th>${prof?'<th>Ações</th>':''}</tr></thead><tbody>${exercises.map(e=>{const row=getExercise(e.id);return `<tr><th scope="row"><details><summary>${esc(row?.[3])}</summary><div class="exercise-detail"><p>${esc(row?.[1])} · ${esc(row?.[2])}</p><p><b>Regressão</b> · ${esc(row?.[5])}</p><p><b>Progressão</b> · ${esc(row?.[6])}</p>${e.notes?`<p>${esc(e.notes)}</p>`:''}</div></details></th><td>${fnum(e.sets)}</td><td>${esc(e.dose)||'—'}</td><td>${esc(e.load)||'—'}</td><td>${fnum(e.rpe)}</td><td>${!prof&&e.rest>0?`<button class="text-btn" data-action="rest-preset" data-value="${e.rest}" aria-label="Iniciar descanso de ${e.rest} segundos">${e.rest} s</button>`:e.rest==null?'—':fnum(e.rest)+' s'}</td>${prof?`<td><button class="text-btn" data-action="exercise" data-value="${esc(e.key)}">Editar</button></td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<p class="empty">Ainda não há exercícios para esta sessão.</p>'}</section>`;
+ ${exercises.length?`<div class="table-scroll"><table><thead><tr><th>Exercício</th><th>Séries</th><th>Reps / tempo</th><th>Resistência</th><th>RPE</th><th>Pausa</th>${prof?'<th>Ações</th>':''}</tr></thead><tbody>${exercises.map(e=>{const row=getExercise(e.id);return `<tr><th scope="row"><details><summary>${esc(row?.[3])}</summary><div class="exercise-detail"><p>${esc(row?.[1])} · ${esc(row?.[2])}</p><p><b>Regressão</b> · ${esc(row?.[5])}</p><p><b>Progressão</b> · ${esc(row?.[6])}</p>${videoBlock(e.id,prof)}${e.notes?`<p>${esc(e.notes)}</p>`:''}</div></details></th><td>${fnum(e.sets)}</td><td>${esc(e.dose)||'—'}</td><td>${esc(e.load)||'—'}</td><td>${fnum(e.rpe)}</td><td>${!prof&&e.rest>0?`<button class="text-btn" data-action="rest-preset" data-value="${e.rest}" aria-label="Iniciar descanso de ${e.rest} segundos">${e.rest} s</button>`:e.rest==null?'—':fnum(e.rest)+' s'}</td>${prof?`<td><button class="text-btn" data-action="exercise" data-value="${esc(e.key)}">Editar</button></td>`:''}</tr>`;}).join('')}</tbody></table></div>`:'<p class="empty">Ainda não há exercícios para esta sessão.</p>'}</section>`;
 }
 function weekButtons(s){
  return weekGoals.map((_,i)=>`<button class="week" data-action="week" data-value="${i+1}" aria-pressed="${week===i+1}"><strong>Semana ${i+1}</strong><span>${stats(s,i+1).done}/3 concluídas</span></button>`).join('');
@@ -434,12 +434,32 @@ function diary(s,prof){
 }
 function normalize(value){return value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
 const categories=[...new Set(library.map(row=>row[1]))];
+
+function videoEmbed(url){
+ try{const u=new URL(String(url||'').trim());if(u.protocol!=='https:')return null;const h=u.hostname.replace(/^(www|m)\./,'');
+  if(h==='youtu.be'){const i=u.pathname.slice(1).split('/')[0];return /^[\w-]{6,}$/.test(i)?'https://www.youtube-nocookie.com/embed/'+i:null;}
+  if(h==='youtube.com'){let i=u.searchParams.get('v');const m=u.pathname.match(/^\/(embed|shorts|live)\/([\w-]+)/);if(m)i=m[2];return i&&/^[\w-]{6,}$/.test(i)?'https://www.youtube-nocookie.com/embed/'+i:null;}
+  if(h==='vimeo.com'||h==='player.vimeo.com'){const m=u.pathname.match(/(\d{5,})/);return m?'https://player.vimeo.com/video/'+m[1]+(u.searchParams.get('h')?'?h='+encodeURIComponent(u.searchParams.get('h')):''):null;}
+  if(h==='drive.google.com'){const m=u.pathname.match(/\/file\/d\/([\w-]+)/)||(u.searchParams.get('id')?[0,u.searchParams.get('id')]:null);return m&&/^[\w-]+$/.test(m[1])?'https://drive.google.com/file/d/'+m[1]+'/preview':null;}
+ }catch(e){}
+ return null;
+}
+function videoBlock(id,prof){
+ const url=(window.DM_VIDEOS||{})[id],src=url&&videoEmbed(url);
+ const edit=prof?`<button class="text-btn" data-action="video" data-value="${esc(id)}">${url?'Editar vídeo':'Adicionar vídeo'}</button>`:'';
+ if(src)return `<div class="video-box"><iframe src="${esc(src)}" title="Vídeo do exercício" loading="lazy" allow="fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p>${edit}${url?` <a class="text-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Abrir em outra aba</a>`:''}</p>`;
+ return url?`<p><a class="text-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ver vídeo</a> ${edit}</p>`:(prof?`<p>${edit}</p>`:'');
+}
+function openVideo(id){
+ const row=getExercise(id);if(!row)return;
+ openForm('Vídeo · '+row[3],'video',field('Link do vídeo (YouTube, Vimeo ou Google Drive). Deixe vazio para remover.','url',(window.DM_VIDEOS||{})[id]||'',{type:'url',full:true}),`data-value="${esc(id)}"`);
+}
 function catalog(){
  return `<section class="card"><h3>Biblioteca de exercícios</h3><p class="muted">90 exercícios com padrões de movimento e opções de regressão e progressão.</p><div class="controls"><input type="search" id="exercise-search" aria-label="Buscar exercício" placeholder="Buscar por exercício ou padrão"><select id="exercise-category" aria-label="Filtrar componente"><option value="">Todos os componentes</option>${categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div><div id="exercise-results">${catalogRows('','')}</div></section>`;
 }
 function catalogRows(query,category){
  const rows=library.filter(row=>(!category||row[1]===category)&&normalize(row.slice(0,5).join(' ')).includes(normalize(query)));
- return rows.length?`<p class="muted small" style="margin:10px 0 0">${rows.length} exercício(s)</p>${rows.map(([id,component,pattern,name,level,regression,progression])=>`<details class="entry"><summary>${esc(name)} <span class="tag">${esc(component)}</span></summary><div class="exercise-detail"><p>${esc(id)} · ${esc(pattern)} · ${esc(level)}</p><p><b>Regressão</b> · ${esc(regression)}</p><p><b>Progressão</b> · ${esc(progression)}</p></div></details>`).join('')}`:'<p class="empty">Nenhum exercício encontrado.</p>';
+ return rows.length?`<p class="muted small" style="margin:10px 0 0">${rows.length} exercício(s)</p>${rows.map(([id,component,pattern,name,level,regression,progression])=>`<details class="entry"><summary>${esc(name)} <span class="tag">${esc(component)}</span></summary><div class="exercise-detail"><p>${esc(id)} · ${esc(pattern)} · ${esc(level)}</p><p><b>Regressão</b> · ${esc(regression)}</p><p><b>Progressão</b> · ${esc(progression)}</p>${videoBlock(id,DM.role==='professor')}</div></details>`).join('')}`:'<p class="empty">Nenhum exercício encontrado.</p>';
 }
 function loads(s){
  const volume=e=>e.kg!=null&&e.sets!=null&&e.reps!=null?e.kg*e.sets*e.reps:null;
@@ -545,6 +565,7 @@ document.addEventListener('click',event=>{
  }
  if(action.startsWith('lesson-')){calendarAction(action.slice(7),value);return;}
  if(action==='program'){document.querySelector('#programa').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return;}
+ if(action==='video'){openVideo(value);return;}
  if(action==='logout'){DM.sair();return;}
  if(action==='close'){dialog.close();return;}
  if(action==='copy-pix'){copyDemoPix(button);return;}
@@ -586,6 +607,11 @@ document.addEventListener('submit',event=>{
  const s=current(),value=form.dataset.value;
  let acesso=null,acessoId=null;
  switch(form.dataset.form){
+  case 'video': {
+   const u=String(data.get('url')??'').trim();
+   if(u&&!videoEmbed(u)){form.elements.url.setCustomValidity('Link não reconhecido. Use YouTube, Vimeo ou Google Drive.');form.elements.url.reportValidity();return;}
+   dialog.close();DM.definirVideo(form.dataset.value,u);return;
+  }
   case 'team': {
    const em=str('email'),se=String(data.get('senha')??'');
    if(se.length<8){form.elements.senha.setCustomValidity('Use 8 ou mais caracteres.');form.elements.senha.reportValidity();return;}

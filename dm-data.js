@@ -114,6 +114,7 @@ const DM=(()=>{
    q('aulas',r=>r.order('inicio')),q('remarcacoes'),prof?q('notas_privadas'):Promise.resolve({data:[]})])).map(falha);
   db.students=montarAlunos({alunos,avaliacoes,plano,treinos,cargas,sessoes,checkins,cobrancas,notas});
   lessons=montarAulas(aulas,remarc);
+  try{const v=await sb.from('exercicios').select('id,video_url').not('video_url','is',null);window.DM_VIDEOS=Object.fromEntries((v.data||[]).map(r=>[r.id,r.video_url]));}catch(e){window.DM_VIDEOS=window.DM_VIDEOS||{};}
   if(role==='aluno')studentId=db.students[0]?.id??null;
   else if(!db.students.some(s=>s.id===selected))selected=db.students[0]?.id;
   snap=fotografia();
@@ -201,6 +202,8 @@ const DM=(()=>{
   return enfileirar(async()=>{falha(await sb.rpc('remover_professor',{p_id:id}));if(window.atualizarEquipe)await window.atualizarEquipe();},'Professor removido.');};
  const apagarAluno=id=>{ if(!sb)return Promise.resolve();
   return enfileirar(async()=>{falha(await sb.rpc('apagar_aluno',{p_aluno:id}));delete snap[id];await carregar();render();},'Aluno apagado.');};
+ const definirVideo=(id,url)=>{ if(!sb)return Promise.resolve();
+  return enfileirar(async()=>{falha(await sb.rpc('definir_video_exercicio',{p_id:id,p_url:url}));const u=String(url||'').trim();window.DM_VIDEOS=window.DM_VIDEOS||{};if(u)window.DM_VIDEOS[id]=u;else delete window.DM_VIDEOS[id];render();},url&&String(url).trim()?'Vídeo salvo.':'Vídeo removido.');};
  const sync=msg=>enfileirar(async()=>{await gravarAlunos();},msg);
  const syncAulas=msg=>enfileirar(async()=>{await gravarAulas();await carregar();render();},msg);
 
@@ -365,6 +368,6 @@ const DM=(()=>{
    try{await excluirConta();notify('Conta excluída.');}catch(e){notify(erroAmigavel(e));}
   }
  });
- return {state,ambiente:cfg.ambiente,iniciar,sync,definirAcesso,criarProfessor,listarProfessores,removerProfessor,apagarAluno,syncAulas,tela,sair,get role(){return role;},get ativo(){return !!sb;},get user(){return user;}};
+ return {state,ambiente:cfg.ambiente,iniciar,sync,definirAcesso,criarProfessor,listarProfessores,removerProfessor,definirVideo,apagarAluno,syncAulas,tela,sair,get role(){return role;},get ativo(){return !!sb;},get user(){return user;}};
 })();
 DM.iniciar();
