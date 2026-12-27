@@ -40,3 +40,7 @@ body{background:var(--paper)}
 @media print{.menu-btn,.menu-overlay,.side-close{display:none!important}}
 
 .video-box{position:relative;width:100%;max-width:560px;aspect-ratio:16/9;margin:8px 0;border-radius:14px;overflow:hidden;background:#000}.video-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+/* sem zoom por toque duplo (iPhone); o zoom com dois dedos continua disponível */
+html,body,*{touch-action:manipulation}
+input,select,textarea{font-size:max(16px,1em)}
