@@ -18,3 +18,23 @@ body{background:var(--paper)}
 @media (max-width:380px){.wrap{width:calc(100% - 24px)}}
 
 .pw{position:relative;display:block;width:100%}.pw input{width:100%;padding-right:52px}.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;color:#4a4f45;display:grid;place-items:center;border-radius:12px;cursor:pointer}.eye:focus-visible{outline:2px solid #141713;outline-offset:1px}
+
+/* menu do portal: gaveta lateral (celular) */
+.menu-btn,.menu-overlay,.side-close{display:none}
+@media(max-width:740px){
+ .menu-btn{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:0 16px;min-height:50px;border:1px solid var(--line);border-radius:16px;background:#fff;color:#141713;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;text-align:left}
+ .menu-btn em{margin-left:auto;font-style:normal;font-weight:700;font-size:13px;color:#5c6157;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .portal .side{position:fixed;top:0;left:0;bottom:0;height:100vh;height:100dvh;max-height:none;align-self:stretch;z-index:60;width:min(84vw,320px);margin:0;display:block;overflow-y:auto;-webkit-overflow-scrolling:touch;border:0;border-radius:0 22px 22px 0;background:#141713;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));transform:translateX(-105%);visibility:hidden;transition:transform .26s ease,visibility 0s .26s;box-shadow:none}
+ .portal .side.open{transform:none;visibility:visible;transition:transform .26s ease;box-shadow:8px 0 30px rgba(0,0,0,.35)}
+ .portal .side nav{display:block}
+ .portal .side .side-label,.portal .side .side-label:first-child{display:block;color:#b9c2a8;white-space:normal}
+ .portal .side a{display:flex;color:#fff;white-space:normal;padding:12px 12px;border-radius:12px;font-size:16px}
+ .portal .side a:hover{background:#252a22}
+ .portal .side a[aria-current=page]{background:#d9f25a;color:#141713}
+ .portal .side select{width:100%;margin:0 0 12px}
+ .portal .side .text-btn{color:#d9f25a;margin:14px 0 0 8px}
+ .side-close{display:flex;align-items:center;justify-content:center;position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;width:44px;height:44px;border:0;border-radius:50%;background:#252a22;color:#fff;cursor:pointer}
+ .menu-overlay{display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .26s ease}
+ .menu-overlay.open{opacity:1;pointer-events:auto}
+}
+@media print{.menu-btn,.menu-overlay,.side-close{display:none!important}}

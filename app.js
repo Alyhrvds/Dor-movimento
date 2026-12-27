@@ -73,7 +73,7 @@ function portal(role,page){
  const trainingTools=!prof&&['plano','avulsos'].includes(page)?checkInSummary(s,prof)+restPanel():'';
  const pages={visao:()=>paymentAlerts(s,prof)+checkInSummary(s,prof)+overview(s,role),
  frequencia:()=>frequencyPage(s,prof),checkin:()=>checkInPage(s,prof),privadas:()=>privateNotes(s),calendario:()=>`<div id="class-agenda">${calendarPage(prof)}</div>`,alunos:studentList,equipe:teamPage,avaliacoes:()=>assessments(s),plano:()=>trainingTools+schedule(s,prof),avulsos:()=>trainingTools+extraWorkouts(s,prof),pagamentos:()=>payments(prof),diario:()=>diary(s,prof),biblioteca:catalog,cargas:()=>loads(s),relatorio:()=>report(s,prof),capa:cover};
- return `<div class="wrap portal"><aside class="side" aria-label="Menu do portal"><div class="side-label">Área do ${role}</div>${prof&&!['pagamentos','calendario'].includes(page)?`<label class="side-label" for="student-select">Aluno selecionado</label><select id="student-select" aria-label="Selecionar aluno">${db.students.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}<nav aria-label="Seções do portal">${links[role].map(([key,label])=>`<a href="#${role}/${key}" ${key===page?'aria-current="page"':''}>${label}</a>`).join('')}</nav><button class="text-btn" data-action="logout">Sair</button>${!prof?'<button class="text-btn" data-dm-action="excluir">Excluir minha conta</button>':''}</aside><main class="main"><div class="banner"><div><span class="eyebrow">Dor &amp; Movimento</span><h1>${esc(title)}</h1>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div>${DM.ambiente==="teste"?'<span class="tag">Ambiente de teste</span>':''}</div>${!prof||page==='visao'||page==='calendario'?'<div id="class-reminders" aria-live="polite"></div>':''}${pages[page]()}</main></div>`;
+ return `<div class="wrap portal"><button type="button" class="menu-btn" aria-expanded="false" aria-controls="portal-side"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span><em>${esc(links[role].find(([key])=>key===page)?.[1]||'')}</em></button><div class="menu-overlay"></div><aside class="side" id="portal-side" aria-label="Menu do portal"><button type="button" class="side-close" aria-label="Fechar menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="side-label">Área do ${role}</div>${prof&&!['pagamentos','calendario'].includes(page)?`<label class="side-label" for="student-select">Aluno selecionado</label><select id="student-select" aria-label="Selecionar aluno">${db.students.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}<nav aria-label="Seções do portal">${links[role].map(([key,label])=>`<a href="#${role}/${key}" ${key===page?'aria-current="page"':''}>${label}</a>`).join('')}</nav><button class="text-btn" data-action="logout">Sair</button>${!prof?'<button class="text-btn" data-dm-action="excluir">Excluir minha conta</button>':''}</aside><main class="main"><div class="banner"><div><span class="eyebrow">Dor &amp; Movimento</span><h1>${esc(title)}</h1>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div>${DM.ambiente==="teste"?'<span class="tag">Ambiente de teste</span>':''}</div>${!prof||page==='visao'||page==='calendario'?'<div id="class-reminders" aria-live="polite"></div>':''}${pages[page]()}</main></div>`;
 }
 function overview(s,role){
  const info=stats(s);
@@ -172,7 +172,7 @@ async function atualizarEquipe(){
  const box=document.querySelector('#team-list');if(!box)return;
  try{
   const lista=await DM.listarProfessores();
-  box.innerHTML=lista.map(p=>`<div class="entry"><div><strong>${esc(p.email)}</strong><span class="muted" style="display:block">${p.voce?'Você':fnum(p.alunos)+' aluno(s)'}</span></div>${p.voce?'':`<button class="btn outline compact" data-action="remove-team" data-value="${esc(p.id)}" data-email="${esc(p.email)}">Remover</button>`}</div>`).join('')||'<p class="muted">Nenhum professor.</p>';
+  box.innerHTML=lista.map(p=>`<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:12px 0;border-top:1px solid var(--line,#e3e3dc)"><div style="flex:1 1 200px;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.email)}</strong><span class="muted" style="display:block">${p.voce?'Você':fnum(p.alunos)+' aluno(s)'}</span></div>${p.voce?'':`<button class="btn outline compact" data-action="remove-team" data-value="${esc(p.id)}" data-email="${esc(p.email)}">Remover</button>`}</div>`).join('')||'<p class="muted">Nenhum professor.</p>';
  }catch(e){box.textContent='Não foi possível carregar a lista agora.';}
 }
 window.atualizarEquipe=atualizarEquipe;
@@ -689,3 +689,14 @@ document.addEventListener('change',async event=>{
  } catch {notify('Escolha uma imagem válida em JPEG, PNG ou WebP.');}
  finally {URL.revokeObjectURL(url);}
 });
+
+function fecharMenu(){document.querySelector('#portal-side')?.classList.remove('open');document.querySelector('.menu-overlay')?.classList.remove('open');document.querySelector('.menu-btn')?.setAttribute('aria-expanded','false');}
+document.addEventListener('click',ev=>{
+ const t=ev.target;if(!t.closest)return;
+ if(t.closest('.menu-btn')){
+  document.querySelector('#portal-side')?.classList.add('open');document.querySelector('.menu-overlay')?.classList.add('open');
+  document.querySelector('.menu-btn').setAttribute('aria-expanded','true');return;
+ }
+ if(t.closest('.side-close')||t.closest('.menu-overlay')||t.closest('#portal-side a'))fecharMenu();
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')fecharMenu();});
