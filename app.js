@@ -260,7 +260,7 @@ function pixTexto(t,n){return String(t||'').normalize('NFD').replace(/[\u0300-\u
 function pixCRC(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF;}return c.toString(16).toUpperCase().padStart(4,'0');}
 function pixPayload(cfg,cents){
  const f=(id,v)=>id+String(v.length).padStart(2,'0')+v;
- const p=f('00','01')+f('01','11')+f('26',f('00','br.gov.bcb.pix')+f('01',String(cfg.chave).trim()))+f('52','0000')+f('53','986')+f('54',(cents/100).toFixed(2))+f('58','BR')+f('59',pixTexto(cfg.nome,25)||'RECEBEDOR')+f('60',pixTexto(cfg.cidade,15)||'BRASIL')+f('62',f('05','***'))+'6304';
+ const p=f('00','01')+f('01','11')+f('26',f('00','br.gov.bcb.pix')+f('01',String(cfg.chave).trim()))+f('52','0000')+f('53','986')+f('54',(cents/100).toFixed(2))+f('58','BR')+f('59',pixTexto(cfg.nome,25)||'RECEBEDOR')+f('60','SAO PAULO')+f('62',f('05','***'))+'6304';
  return p+pixCRC(p);
 }
 function pixQR(code){
@@ -271,7 +271,6 @@ function openPix(){
  openForm('Meu Pix (para receber dos alunos)','pix',
   field('Chave Pix (CPF, telefone com +55, e-mail ou chave aleatória)','chave',c.chave||'',{full:true,required:true})+
   field('Nome que aparece para o aluno (até 25 letras)','nome',c.nome||'',{required:true,max:25})+
-  field('Cidade (até 15 letras)','cidade',c.cidade||'',{required:true,max:15})+
   '<p class="muted full">O app monta o QR Code e o Pix Copia e Cola de cada cobrança, já com o valor. O dinheiro cai direto na conta do Gabriel. Depois que o Pix cair, ele marca a cobrança como paga.</p>');
 }
 function openCheckout(row){
@@ -641,8 +640,8 @@ document.addEventListener('submit',event=>{
  let acesso=null,acessoId=null;
  switch(form.dataset.form){
   case 'pix': {
-   const ch=str('chave'),no=pixTexto(str('nome'),25),ci=pixTexto(str('cidade'),15);
-   if(ch.length<3||!no||!ci){notify('Preencha chave, nome e cidade (só letras e números).',5000);return;}
+   const ch=str('chave'),no=pixTexto(str('nome'),25),ci='SAO PAULO';
+   if(ch.length<3||!no){notify('Preencha a chave e o nome (só letras e números).',5000);return;}
    dialog.close();DM.salvarPix(ch,no,ci);return;
   }
   case 'video': {
